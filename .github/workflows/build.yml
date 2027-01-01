@@ -1,0 +1,38 @@
+name: build
+on: {push: {branches: [main], tags: ['v*']}}
+permissions: {contents: write}
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: sudo apt-get update && sudo apt-get install -y rpm libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-image0 libxcb-render-util0
+      - run: pip install PySide6 pynacl paho-mqtt certifi pyinstaller
+      - run: python -m unittest -v
+      - run: ./build.sh
+      - uses: actions/upload-artifact@v4
+        with: {name: linux, path: "dist/*.deb\ndist/**/*.rpm"}
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install PySide6 pynacl paho-mqtt certifi pyinstaller
+      - run: python -m unittest -v
+      - run: pyinstaller --noconfirm --windowed --icon icon.ico --hidden-import _cffi_backend --name IUKChat app.py
+      - run: dotnet tool install --global wix --version 5.0.2
+      - run: wix build -arch x64 installer.wxs -o IUKChat-1.0.5.msi
+      - uses: actions/upload-artifact@v4
+        with: {name: windows, path: IUKChat-1.0.5.msi}
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: out}
+      - run: gh release create "$GITHUB_REF_NAME" $(find out -type f) --repo "$GITHUB_REPOSITORY" --title "IUKChat $GITHUB_REF_NAME"
+        env: {GH_TOKEN: '${{ github.token }}'}
