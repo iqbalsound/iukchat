@@ -10,7 +10,7 @@ jobs:
         with: {python-version: '3.12'}
       - run: sudo apt-get update && sudo apt-get install -y rpm libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-image0 libxcb-render-util0
       - run: pip install PySide6 pynacl paho-mqtt certifi pyinstaller
-      - run: python -m unittest -v
+      - run: python run_tests.py
       - run: ./build.sh
       - uses: actions/upload-artifact@v4
         with: {name: linux, path: "dist/*.deb\ndist/**/*.rpm"}
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install PySide6 pynacl paho-mqtt certifi pyinstaller
-      - run: python -m unittest -v
+      - run: python run_tests.py
       - run: pyinstaller --noconfirm --windowed --icon icon.ico --hidden-import _cffi_backend --name IUKChat app.py
       - run: dotnet tool install --global wix --version 5.0.2
       - run: wix build -arch x64 installer.wxs -o IUKChat-1.0.5.msi
